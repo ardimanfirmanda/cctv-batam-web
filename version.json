@@ -1,6 +1,6 @@
 {
-  "build": 6,
-  "sha256": "c87352aeab0248f0184ab7f13aa2981f62807d980108f780a7c9127b410f93d6",
-  "notes": "tombol Perbarui juga mengecek versi baru",
+  "build": 7,
+  "sha256": "75bf158989ff83a47f2af3fcca362c901d399b5339c07eaf355095a7a6861644",
+  "notes": "alasan gagal cek versi kini ditampilkan",
   "minApp": 1
 }

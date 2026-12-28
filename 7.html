@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#fef4e2">
-<meta name="web-build" content="5">
+<meta name="web-build" content="7">
 <title>CCTV Batam</title>
 <link rel="preconnect" href="https://matanya.batam.go.id" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -787,17 +787,20 @@ $("restoreBtn").onclick = async () => {
 };
 
 /* ---------- Update tampilan (hanya di aplikasi iOS) ---------- */
-$("version").textContent = "Versi " + document.querySelector('meta[name="web-build"]').content;
+const versionText = "Versi " + document.querySelector('meta[name="web-build"]').content;
+$("version").textContent = versionText;
 let lastUpdateCheck = 0;
-async function checkUpdate() {
-  if (!nativeStore || Date.now() - lastUpdateCheck < 10 * 60000) return;
+async function checkUpdate(force = false) {
+  if (!nativeStore || !force && Date.now() - lastUpdateCheck < 10 * 60000) return;
   lastUpdateCheck = Date.now();
   try {
     const update = await nativeStore.postMessage({ op: "checkUpdate" });
     $("update").hidden = !update;
+    $("version").textContent = versionText + (update ? "" : " (terbaru)");
     if (update) $("updateText").textContent = `Versi ${update.build} tersedia: ${update.notes}`;
-  } catch {
+  } catch (error) {
     lastUpdateCheck = 0; // dicoba lagi saat aplikasi dibuka berikutnya
+    $("version").textContent = `${versionText} (gagal mengecek: ${error?.message ?? error})`;
   }
 }
 $("updateBtn").onclick = async () => {
@@ -815,7 +818,7 @@ $("updateBtn").onclick = async () => {
 /* ---------- Umum ---------- */
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
 $("player").onclick = event => { if (event.target === $("player")) $("player").close(); };
-$("refreshBtn").onclick = () => checkAll();
+$("refreshBtn").onclick = () => { checkAll(); checkUpdate(true); };
 
 // Siaran biasanya terputus saat aplikasi di latar belakang.
 document.addEventListener("visibilitychange", () => {
