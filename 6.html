@@ -1,0 +1,856 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#fef4e2">
+<meta name="web-build" content="6">
+<title>CCTV Batam</title>
+<link rel="preconnect" href="https://matanya.batam.go.id" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" media="print" onload="this.media='all'">
+<style>
+  :root{
+    --paper:#fef4e2; --card:#fffdf5; --ink:#24211d; --soft:#5f594f;
+    --green:#dcebca; --blue:#cfe2f8; --blue-strong:#8dc0ef; --yellow:#fde59b; --red:#f8cfc4; --sand:#ebe1cc;
+    --marker:#f5a623; --ok:#5fae58; --bad:#a83a06;
+    --wobble:16px 12px 18px 11px / 12px 17px 11px 16px;
+    --line:2.5px solid var(--ink);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none!important}
+  html{-webkit-text-size-adjust:100%;background:var(--paper)}
+  body{margin:0;min-height:100vh;color:var(--ink);font:18px/1.3 "Patrick Hand","Chalkboard SE","Comic Sans MS",cursive}
+  h1,h2,p{margin:0;font-weight:400}
+  button,input,textarea,a{font:inherit;color:inherit}
+  :focus-visible{outline:3px solid #2f6db3;outline-offset:3px}
+
+  .page{
+    max-width:920px;margin:auto;
+    padding:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+  }
+
+  header{display:flex;justify-content:space-between;align-items:flex-start}
+  h1{font-size:clamp(34px,7vw,50px);line-height:1}
+  .underline{display:block;width:100%;height:11px;margin-top:2px;overflow:visible}
+  .doodle{width:104px;height:54px;flex:none}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:6px 14px;
+    border:var(--line);border-radius:var(--wobble);background:var(--card);box-shadow:3px 3px 0 var(--ink);
+    text-decoration:none;cursor:pointer;white-space:nowrap;transition:transform .1s,box-shadow .1s;
+  }
+  .btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+  .btn:disabled{opacity:.4;pointer-events:none}
+  .btn.blue{background:var(--blue-strong)} .btn.green{background:var(--green)}
+  .btn.red{background:var(--red)} .btn.yellow{background:var(--yellow)}
+  .row{display:flex;flex-wrap:wrap;gap:10px}
+  .push{margin-left:auto}
+  .tools{margin:12px 0}
+
+  .banner{
+    display:flex;align-items:center;gap:10px;padding:8px 14px;margin-bottom:16px;
+    border:var(--line);border-radius:var(--wobble);background:var(--green);box-shadow:3px 3px 0 var(--ink);
+  }
+  .banner.off{background:var(--red)}
+  .banner.update{justify-content:space-between;background:var(--yellow)}
+  .version{margin-top:18px;text-align:center;color:var(--soft);font-size:15px}
+  .banner .dot{width:16px;height:16px}
+  .banner time{margin-left:auto;color:var(--soft);font-size:16px;white-space:nowrap}
+
+  .dot{flex:none;display:inline-block;width:11px;height:11px;border:2px solid var(--ink);border-radius:50%;background:var(--yellow)}
+  [data-state="on"] .dot,.banner .dot{background:var(--ok)}
+  [data-state="off"] .dot,.banner.off .dot{background:#e8674a}
+  [data-state="web"] .dot{background:var(--blue-strong)}
+
+  /* Selalu dua kamera per baris */
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .tile{
+    display:block;width:100%;min-width:0;padding:0;overflow:hidden;text-align:left;cursor:pointer;
+    border:var(--line);border-radius:var(--wobble);background:var(--card);box-shadow:4px 4px 0 var(--ink);
+    transition:transform .12s,box-shadow .12s;
+  }
+  .tile:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink)}
+  @media (hover:hover){.tile:hover{transform:translate(-2px,-2px) rotate(-.4deg);box-shadow:6px 6px 0 var(--ink)}}
+  .thumb{position:relative;display:grid;place-items:center;aspect-ratio:16/9;overflow:hidden;background:var(--card);border-bottom:var(--line)}
+  .art{display:contents}
+  .thumb img,.thumb video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .thumb video{opacity:0;pointer-events:none}
+  .thumb video.ready{opacity:1}
+  .thumb svg{width:46%;max-width:130px}
+  .tile[data-state="off"] .thumb{background:var(--sand)}
+  .tile[data-state="checking"] .thumb svg,.loading svg{animation:look 1.6s ease-in-out infinite alternate}
+  .stamp{position:absolute;right:6px;bottom:6px;padding:0 7px;font-size:14px;background:var(--card);border:1.5px solid var(--ink);border-radius:8px}
+  .stamp.live{background:var(--red)}
+  .label{display:flex;align-items:center;gap:7px;padding:5px 10px 6px;background:var(--blue)}
+  .tile[data-state="off"] .label{background:var(--card)}
+  .name{display:block;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .state{display:flex;align-items:center;gap:6px;color:var(--soft);font-size:15px;line-height:1.2}
+  .empty{grid-column:1/-1;padding:36px 16px;text-align:center;border:2.5px dashed var(--ink);border-radius:var(--wobble)}
+
+  dialog{
+    width:min(480px,calc(100% - 28px));max-width:none;max-height:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    padding:0;overflow:auto;color:var(--ink);background:var(--card);
+    border:3px solid var(--ink);border-radius:var(--wobble);box-shadow:6px 6px 0 var(--ink);
+  }
+  dialog[open]{animation:pop .22s cubic-bezier(.2,1.5,.5,1)}
+  dialog::backdrop{background:rgba(36,33,29,.55)}
+  .dhead{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;background:var(--blue);border-bottom:var(--line)}
+  .dhead>div{min-width:0;flex:1}
+  .dhead h2{font-size:23px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #player .dbody .btn{flex:1 1 auto}
+  .x{width:44px;padding:0;box-shadow:none;background:var(--card);flex:none}
+  .dbody{padding:14px 14px 18px}
+  .dbody label{display:block;margin-bottom:12px}
+  .dbody p{margin-bottom:12px;color:var(--soft);font-size:16px}
+  .dbody .error{color:var(--bad)}
+  input,textarea{display:block;width:100%;margin-top:4px;padding:10px 12px;font-size:18px;background:#fff;border:var(--line);border-radius:var(--wobble)}
+  textarea{height:170px;font:16px/1.4 ui-monospace,monospace}
+  hr{margin:16px 0;border:0;border-top:2px dashed var(--sand)}
+
+  #player{width:min(860px,calc(100% - 20px))}
+  .screen{position:relative;aspect-ratio:16/9;max-height:calc(100dvh - 190px);width:100%;background:#15130f center/cover no-repeat;border-bottom:var(--line)}
+  .media,.media video,.media iframe{display:block;width:100%;height:100%;border:0}
+  .media video{object-fit:contain}
+  .note{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:6px;padding:12px;text-align:center}
+  .note svg{width:96px}
+  .note.off{background:var(--sand)}
+  .note.loading span{padding:3px 14px;background:var(--yellow);border:2px solid var(--ink);border-radius:var(--wobble)}
+  .note.loading svg{display:none}
+  .shrink{position:absolute;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:none}
+  #player.max{width:100vw;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;animation:none}
+  #player.max .dhead,#player.max .dbody{display:none}
+  #player.max .screen{height:100%;max-height:none;aspect-ratio:auto;border:0}
+  #player.max .shrink{display:inline-flex}
+
+  /* iPhone lanskap: tombol pindah ke samping supaya video tetap besar */
+  @media (max-height:500px) and (orientation:landscape){
+    #player:not(.max){width:min(760px,calc(100% - 20px));max-height:calc(100dvh - 12px)}
+    #player[open]:not(.max){display:grid;grid-template-columns:1fr 150px}
+    #player:not(.max) .dhead{grid-column:1/-1;padding-block:3px}
+    #player:not(.max) .dhead h2{font-size:20px;line-height:1.2}
+    #player:not(.max) .screen{height:calc(100dvh - 72px);max-height:none;aspect-ratio:auto;border-bottom:0;border-right:var(--line)}
+    #player:not(.max) .dbody{align-content:center;gap:8px;padding:8px 12px 10px 10px}
+    #player:not(.max) .dbody .btn{min-height:42px;padding-block:3px}
+  }
+
+  #toast{
+    position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));max-width:calc(100% - 40px);padding:8px 16px;
+    background:var(--yellow);border:var(--line);border-radius:var(--wobble);box-shadow:3px 3px 0 var(--ink);
+    opacity:0;transform:translate(-50%,16px);transition:.2s;pointer-events:none;
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @keyframes pop{from{opacity:0;transform:scale(.9) rotate(-1deg)}}
+  @keyframes look{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+  @media (min-width:700px){.page{padding-top:28px}.grid{gap:22px}.label{padding:8px 14px 10px}.name{font-size:21px}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <g id="cam-body" stroke="#24211d" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M22 22v34M22 40h16l8-8" fill="none"/>
+    <path d="M17 20h9v38h-9z" fill="#dcebca"/>
+    <path d="M34 13l49-3 3 26-49 4z" fill="#fffdf5"/>
+    <path d="M30 13l58-5 1 6-59 4z" fill="#8dc0ef"/>
+    <path d="M86 17l9-1 2 17-9 1z" fill="#fde59b"/>
+  </g>
+  <symbol id="cam" viewBox="0 0 110 70"><use href="#cam-body"/><g fill="#24211d"><circle cx="54" cy="26" r="3"/><circle cx="70" cy="25" r="3"/></g><path d="M58 31q4 3 8-.5" fill="none" stroke="#24211d" stroke-width="2.5" stroke-linecap="round"/></symbol>
+  <symbol id="sleep" viewBox="0 0 110 70"><use href="#cam-body"/><path d="M50 26q4 3 8 0M66 25q4 3 8 0" fill="none" stroke="#24211d" stroke-width="2.5" stroke-linecap="round"/><path d="M92 48h9l-9 9h9M80 56h6l-6 6h6" fill="none" stroke="#24211d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<main class="page">
+  <header>
+    <div>
+      <h1>CCTV Batam</h1>
+      <svg class="underline" viewBox="0 0 240 11" preserveAspectRatio="none" fill="none" stroke="#f5a623" stroke-linecap="round" aria-hidden="true"><path d="M2 5Q120 0 238 4" stroke-width="3.5"/><path d="M34 9q90-4 172 0" stroke-width="2"/></svg>
+    </div>
+    <svg class="doodle" viewBox="0 0 104 54" fill="none" stroke="#24211d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+      <path d="M36 9l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#fbcf4a"/>
+      <path d="M78 5l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#8dc0ef"/><circle cx="68" cy="42" r="3.5" fill="#fffdf5"/>
+      <path d="M94 34v10M89 39h10" stroke="#5fae58"/><path d="M12 5l5 6M8 17h6"/>
+    </svg>
+  </header>
+
+  <div class="row tools">
+    <button class="btn blue" id="addBtn" type="button">+ Kamera</button>
+    <button class="btn green" id="refreshBtn" type="button">Perbarui</button>
+    <button class="btn" id="backupBtn" type="button">Cadangan</button>
+  </div>
+
+  <div class="banner" id="banner" role="status"><i class="dot"></i><span id="summary">Mengecek kamera…</span><time id="checked"></time></div>
+  <div class="banner update" id="update" role="status" hidden><span id="updateText"></span><button class="btn" id="updateBtn" type="button">Pasang</button></div>
+  <section class="grid" id="grid" aria-label="Daftar kamera"></section>
+  <p class="version" id="version"></p>
+</main>
+
+<dialog id="player" aria-labelledby="playerName">
+  <div class="dhead">
+    <div><h2 id="playerName"></h2><span class="state"><i class="dot"></i><span id="playerState"></span></span></div>
+    <button class="btn x" type="button" data-close aria-label="Tutup">✕</button>
+  </div>
+  <div class="screen" id="screen">
+    <div class="media" id="media"></div>
+    <div class="note" id="note" role="status"><svg viewBox="0 0 110 70" aria-hidden="true"><use href="#sleep"/></svg><span></span></div>
+    <button class="btn x shrink" id="shrink" type="button" aria-label="Keluar layar penuh">✕</button>
+  </div>
+  <div class="dbody row">
+    <button class="btn" id="prevBtn" type="button" aria-label="Kamera sebelumnya">←</button>
+    <button class="btn" id="nextBtn" type="button" aria-label="Kamera berikutnya">→</button>
+    <button class="btn blue" id="fullBtn" type="button">Layar penuh</button>
+    <button class="btn green" id="retryBtn" type="button">Muat ulang</button>
+    <button class="btn" id="editBtn" type="button">Atur</button>
+    <a class="btn" id="sourceLink" target="_blank" rel="noopener noreferrer">Buka situs</a>
+  </div>
+</dialog>
+
+<dialog id="cameraDialog" aria-labelledby="cameraTitle">
+  <div class="dhead"><div><h2 id="cameraTitle"></h2></div><button class="btn x" type="button" data-close aria-label="Tutup">✕</button></div>
+  <form class="dbody" id="cameraForm" novalidate>
+    <label>Nama kamera<input id="nameInput" autocomplete="off" maxlength="80" placeholder="Simpang Sei Ladi"></label>
+    <label>Nomor Matanya Batam atau alamat CCTV<input id="urlInput" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="36 atau https://..."></label>
+    <p class="error" id="cameraError" role="alert" hidden></p>
+    <div class="row"><button class="btn blue push" type="submit">Simpan</button></div>
+    <div id="manage"><hr><div class="row">
+      <button class="btn" id="moveUp" type="button">← Majukan</button>
+      <button class="btn" id="moveDown" type="button">Mundurkan →</button>
+      <button class="btn red push" id="deleteBtn" type="button">Hapus</button>
+    </div></div>
+  </form>
+</dialog>
+
+<dialog id="backupDialog" aria-labelledby="backupTitle">
+  <div class="dhead"><div><h2 id="backupTitle">Cadangan daftar kamera</h2></div><button class="btn x" type="button" data-close aria-label="Tutup">✕</button></div>
+  <div class="dbody">
+    <p>Salin teks ini untuk disimpan. Untuk memulihkan, tempel teks cadangan lalu tekan Pulihkan. Daftar yang sekarang akan diganti.</p>
+    <textarea id="backupText" aria-label="Data cadangan" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><br>
+    <p class="error" id="backupError" role="alert" hidden></p>
+    <div class="row"><button class="btn green" id="copyBtn" type="button">Salin</button><button class="btn yellow push" id="restoreBtn" type="button">Pulihkan</button></div>
+  </div>
+</dialog>
+
+<div id="toast" role="status"></div>
+
+<script>
+const MATANYA = "https://matanya.batam.go.id/index.php/Streaming/live/";
+// Hanya dipakai saat pertama kali dibuka. Setelah itu daftar tersimpan di perangkat.
+const DEFAULTS = [
+  ["Simpang Sei Ladi", 36], ["Pura Sei Ladi", 25], ["Simpang Casablanca / Awalbros", 27],
+  ["Southlink 1", 32], ["Southlink 2", 43], ["Sekupang", 3], ["Engku Hamidah", 37]
+].map(([name, id]) => ({ name, url: MATANYA + id }));
+
+const $ = id => document.getElementById(id);
+const canPlayHls = document.createElement("video").canPlayType("application/vnd.apple.mpegurl") !== "";
+const clockText = () => new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+
+/* ---------- Penyimpanan ---------- */
+// Di aplikasi iOS memakai berkas lewat Swift; di browser biasa memakai localStorage.
+const nativeStore = window.webkit?.messageHandlers?.store;
+const store = {
+  load: async () => nativeStore ? await nativeStore.postMessage({ op: "load" }) : localStorage.getItem("cameras"),
+  save: async data => nativeStore ? await nativeStore.postMessage({ op: "save", data }) : localStorage.setItem("cameras", data)
+};
+let cameras = [];
+
+function parseUrl(value) {
+  value = String(value ?? "").trim();
+  if (/^\d+$/.test(value)) return MATANYA + value;
+  try {
+    const url = new URL(value);
+    return /^https?:$/.test(url.protocol) ? url.href : null;
+  } catch { return null; }
+}
+
+function parseList(text) {
+  const list = JSON.parse(text);
+  if (!Array.isArray(list)) throw new Error("bukan daftar");
+  return list.map(item => {
+    const name = String(item?.name ?? "").trim();
+    const url = parseUrl(item?.url);
+    if (!name || !url) throw new Error("data kamera tidak lengkap");
+    return { name, url };
+  });
+}
+
+// Tampilan berubah hanya setelah penyimpanan berhasil.
+async function commit(next, message) {
+  try {
+    await store.save(JSON.stringify(next));
+  } catch (error) {
+    toast("Gagal menyimpan: " + (error?.message ?? error));
+    return false;
+  }
+  cameras = next;
+  render();
+  checkAll(false);
+  toast(message);
+  return true;
+}
+
+/* ---------- Mesin video ---------- */
+// hls.js mode progresif menampilkan gambar selagi potongan video 10 detik masih diunduh (sekitar 1 detik),
+// sedangkan pemutar bawaan menunggu beberapa potongan utuh. Tanpa dukungannya (iOS di bawah 17.1), pakai bawaan.
+const hlsReady = new Promise(resolve => {
+  const script = document.createElement("script");
+  script.src = "https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.min.js";
+  script.integrity = "sha384-OYXwUsBNRex9vwWB4Qxhv5BJQXmysScivKT6Q/AC3xiCOcczxtUcVMrTZ4DbM7M2";
+  script.crossOrigin = "anonymous";
+  script.onload = () => resolve(window.Hls.isSupported());
+  script.onerror = () => resolve(false);
+  setTimeout(resolve, 6000, false);
+  document.head.append(script);
+});
+
+// Menyambungkan video ke siaran; mengembalikan fungsi untuk memutusnya.
+function connect(video, stream, useHls, onError, options = {}) {
+  if (!useHls) {
+    video.onerror = onError;
+    video.src = stream;
+    return () => {
+      video.onerror = null;
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+    };
+  }
+  const hls = new Hls({
+    progressive: true,
+    ...options,
+    // Server memakai ulang nama berkas potongan video, jadi cache bisa berisi gambar lama.
+    fetchSetup: (context, init) => new Request(context.url, { ...init, cache: "no-store" })
+  });
+  hls.on(Hls.Events.ERROR, (_, data) => { if (data.fatal) onError(); });
+  hls.loadSource(stream);
+  hls.attachMedia(video);
+  return () => { video.pause(); hls.destroy(); };
+}
+
+/* ---------- Alamat siaran ---------- */
+// Halaman Matanya Batam butuh 7-15 detik untuk menjawab, jadi alamat siarannya diingat.
+const CCTV = "https://matanya.batam.go.id/cctv/";
+const streams = Object.fromEntries([
+  [36, "seiladi2"], [25, "pura1"], [27, "casablanca2"], [32, "southlink1"],
+  [43, "ptzsouthlink"], [3, "sekupang"], [37, "engkuhamidah1"]
+].map(([id, name]) => [MATANYA + id, `${CCTV}${name}/stream.m3u8`]));
+try { Object.assign(streams, JSON.parse(localStorage.getItem("streams"))); } catch {}
+
+function rememberStream(url, stream) {
+  streams[url] = stream;
+  try { localStorage.setItem("streams", JSON.stringify(streams)); } catch {}
+}
+
+/* ---------- Status kamera ---------- */
+const LABEL = { checking: "Mengecek…", on: "Menyala", off: "Mati", web: "Halaman web" };
+const infos = new Map(); // per alamat: { state, stream, shot, time, useWeb }
+function infoOf(camera) {
+  if (!infos.has(camera.url)) infos.set(camera.url, { state: "checking" });
+  return infos.get(camera.url);
+}
+
+async function getText(url) {
+  const response = await fetch(url, { signal: AbortSignal.timeout(15000), cache: "no-store" });
+  if (!response.ok) throw new Error("HTTP " + response.status);
+  return response.text();
+}
+
+const isDirect = camera => /\.m3u8($|[?#])/i.test(camera.url);
+
+// Mencari alamat .m3u8 di halaman CCTV. null berarti halamannya tidak memuat siaran HLS.
+async function findStream(camera) {
+  const match = (await getText(camera.url)).match(/["']([^"'\s]+\.m3u8[^"'\s]*)["']/i);
+  return match ? new URL(match[1].replace(/\\\//g, "/"), camera.url).href : null;
+}
+
+// Siaran yang mati meninggalkan ENDLIST di playlist.
+const isAlive = async stream => !(await getText(stream)).includes("#EXT-X-ENDLIST");
+
+function setState(camera, state) {
+  const info = infoOf(camera);
+  info.state = state;
+  info.at = Date.now();
+  paint(camera);
+  return info;
+}
+
+async function check(camera) {
+  const info = infoOf(camera);
+  const known = isDirect(camera) ? camera.url : streams[camera.url];
+  if (known) {
+    info.stream = known;
+    const alive = await isAlive(known).catch(() => isDirect(camera) && navigator.onLine ? null : false);
+    if (alive === null) return setState(camera, "web"); // situs menolak dibaca, tetapi mungkin bisa diputar
+    if (!alive && !isDirect(camera)) relocate(camera, known);
+    return setState(camera, alive ? "on" : "off");
+  }
+  try {
+    info.stream = await findStream(camera);
+    if (!info.stream) return setState(camera, "web");
+    rememberStream(camera.url, info.stream);
+    return setState(camera, await isAlive(info.stream) ? "on" : "off");
+  } catch {
+    // Situs lain bisa menolak dibaca walau kameranya hidup; Matanya Batam tidak.
+    return setState(camera, camera.url.startsWith(MATANYA) || !navigator.onLine ? "off" : "web");
+  }
+}
+
+// Kamera yang mati mungkin pindah alamat: periksa halamannya di latar belakang.
+async function relocate(camera, old) {
+  try {
+    const stream = await findStream(camera);
+    if (!stream || stream === old) return;
+    rememberStream(camera.url, stream);
+    await check(camera);
+    syncLive();
+  } catch { /* tetap dianggap mati */ }
+}
+
+/* ---------- Grid ---------- */
+const tiles = new Map();
+
+function render() {
+  stopLive();
+  observer.disconnect();
+  visible.clear();
+  tiles.clear();
+  $("grid").replaceChildren(...cameras.map(camera => {
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.className = "tile";
+    tile.innerHTML = `<span class="thumb"><span class="art"></span></span><span class="label"><i class="dot"></i><span class="name"></span></span>`;
+    tile.querySelector(".name").textContent = camera.name;
+    tile.onclick = () => openPlayer(cameras.indexOf(camera));
+    tiles.set(camera.url, tile);
+    return tile;
+  }));
+  if (!cameras.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty";
+    empty.textContent = "Belum ada kamera. Tekan + Kamera untuk menambah.";
+    $("grid").append(empty);
+  }
+  cameras.forEach(paint);
+  tiles.forEach(tile => observer.observe(tile));
+}
+
+function paint(camera) {
+  const tile = tiles.get(camera.url);
+  if (tile) {
+    const info = infoOf(camera);
+    tile.dataset.state = info.state;
+    tile.setAttribute("aria-label", `${camera.name}, ${LABEL[info.state]}`);
+    const art = tile.querySelector(".art");
+    if (info.shot && info.state !== "off") {
+      const image = new Image();
+      image.src = info.shot;
+      image.alt = "";
+      art.replaceChildren(image);
+    } else {
+      art.innerHTML = `<svg viewBox="0 0 110 70" aria-hidden="true"><use href="#${info.state === "off" ? "sleep" : "cam"}"/></svg>`;
+    }
+    const playing = lives.get(camera.url)?.playing;
+    const text = playing ? "Live" : info.state === "off" ? LABEL.off : info.shot ? info.time : info.state === "checking" ? LABEL.checking : "";
+    let stamp = tile.querySelector(".stamp");
+    if (!text) stamp?.remove();
+    else {
+      if (!stamp) {
+        stamp = document.createElement("span");
+        stamp.className = "stamp";
+        tile.querySelector(".thumb").append(stamp);
+      }
+      stamp.textContent = text;
+      stamp.classList.toggle("live", !!playing);
+    }
+  }
+  const states = cameras.map(c => infoOf(c).state);
+  const off = states.filter(s => s === "off").length;
+  const busy = states.includes("checking");
+  $("summary").textContent = !cameras.length ? "Belum ada kamera" : busy ? "Mengecek kamera…" : `${cameras.length - off} dari ${cameras.length} kamera menyala`;
+  $("banner").classList.toggle("off", !busy && cameras.length > 0 && off === cameras.length);
+}
+
+// Semua kamera yang terlihat di layar tayang langsung. Dihentikan saat pop-up terbuka
+// (seluruh jaringan untuk video yang ditonton), saat digulir keluar layar, dan di latar belakang.
+const lives = new Map(); // per alamat: { video, playing, stop }
+const visible = new Set();
+const observer = new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    const url = [...tiles].find(([, tile]) => tile === entry.target)?.[0];
+    if (url) visible[entry.isIntersecting ? "add" : "delete"](url);
+  }
+  syncLive();
+}, { rootMargin: "80px" });
+
+const wantsLive = camera => visible.has(camera.url) && infoOf(camera).state === "on" && !$("player").open && !document.hidden;
+
+async function syncLive() {
+  const useHls = await hlsReady;
+  for (const camera of cameras) {
+    const live = lives.get(camera.url);
+    if (!wantsLive(camera)) live?.stop();
+    else if (!live && (useHls || canPlayHls)) startLive(camera, useHls);
+  }
+}
+const stopLive = () => [...lives.values()].forEach(live => live.stop());
+
+function startLive(camera, useHls) {
+  const info = infoOf(camera);
+  const video = document.createElement("video");
+  video.crossOrigin = "anonymous";
+  video.muted = video.playsInline = true;
+  video.setAttribute("muted", "");
+  let last = 0, idle = 0;
+  const live = { video, playing: false, stop, release, onFail: retry };
+
+  // Melepas video dari kotak tanpa memutus siarannya; pemanggil yang memutus nanti.
+  function release() {
+    lives.delete(camera.url);
+    clearInterval(watchdog);
+    video.ontimeupdate = video.onended = null;
+    // Gambar terakhir disimpan supaya kotaknya tidak kosong.
+    if (live.playing) {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = 640;
+        canvas.height = Math.round(640 * video.videoHeight / video.videoWidth);
+        canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+        info.shot = canvas.toDataURL("image/jpeg", .75);
+        info.time = clockText();
+      } catch { /* browser melarang menyalin gambar */ }
+    }
+    video.remove();
+    paint(camera);
+    return disconnect;
+  }
+  function stop() {
+    if (lives.get(camera.url) === live) release()();
+  }
+  // Siaran putus: cek lagi sebentar kemudian, lalu sambungkan kalau masih hidup.
+  function retry() {
+    if (lives.get(camera.url) !== live) return;
+    stop();
+    setTimeout(async () => {
+      if (lives.has(camera.url) || !wantsLive(camera)) return;
+      await check(camera);
+      syncLive();
+    }, 5000);
+  }
+
+  lives.set(camera.url, live);
+  tiles.get(camera.url).querySelector(".thumb").append(video);
+  video.ontimeupdate = () => {
+    if (live.playing || !video.videoWidth || !video.currentTime) return;
+    live.playing = true;
+    video.classList.add("ready");
+    paint(camera);
+  };
+  video.onended = retry;
+  const watchdog = setInterval(() => {
+    idle = video.currentTime === last ? idle + 1 : 0;
+    last = video.currentTime;
+    if (idle >= 5) retry(); // 25 detik tidak bergerak
+  }, 5000);
+  const disconnect = connect(video, info.stream, useHls, () => live.onFail(), { maxBufferLength: 10, maxMaxBufferLength: 20, backBufferLength: 5 });
+  video.play().catch(() => {});
+}
+
+let checkRun = 0;
+async function checkAll(force = true) {
+  const run = ++checkRun;
+  const targets = cameras.filter(c => force || infoOf(c).state === "checking");
+  if (force) {
+    targets.forEach(c => { infoOf(c).state = "checking"; });
+    stopLive();
+    targets.forEach(paint);
+  }
+  await Promise.all(targets.map(async camera => {
+    await check(camera);
+    syncLive();
+  }));
+  if (run === checkRun) { $("checked").textContent = "Dicek " + clockText(); lastCheck = Date.now(); }
+}
+let lastCheck = 0;
+
+/* ---------- Pop-up video ---------- */
+let current = -1;
+let playRun = 0;
+let playTimer;
+let disconnectPlayer = null;
+
+function note(kind, text) {
+  $("note").className = "note " + kind;
+  $("note").hidden = !kind;
+  $("note").querySelector("span").textContent = text ?? "";
+}
+
+function playerState(state, text) {
+  $("player").dataset.state = state;
+  $("playerState").textContent = text;
+}
+
+function stopPlayer() {
+  playRun++;
+  clearTimeout(playTimer);
+  const video = $("media").querySelector("video");
+  if (video) {
+    video.onplaying = video.onended = null;
+  }
+  disconnectPlayer?.();
+  disconnectPlayer = null;
+  $("media").replaceChildren();
+}
+
+async function startPlayer(live) {
+  stopPlayer();
+  const run = playRun;
+  const camera = cameras[current];
+  let info = infoOf(camera);
+  $("playerName").textContent = camera.name;
+  $("sourceLink").href = camera.url;
+  $("screen").style.backgroundImage = info.shot ? `url(${info.shot})` : "";
+  if (live) {
+    // Video dari kotak dipindahkan apa adanya, jadi langsung tampil tanpa menyambung ulang.
+    const restart = () => { if (run === playRun) { info.at = 0; startPlayer(); } };
+    disconnectPlayer = live.release();
+    live.onFail = live.video.onended = restart;
+    live.video.className = "";
+    $("media").append(live.video);
+    live.video.play().catch(() => {});
+    playerState("on", "Siaran langsung");
+    note("");
+    return;
+  }
+  playerState("checking", "Menyambung…");
+  note("loading", "Menyambung…");
+  // Alamat siaran yang baru dicek dipakai langsung supaya video cepat muncul.
+  if (info.state !== "on" || Date.now() - info.at > 10 * 60000) info = await check(camera);
+  const useHls = await hlsReady;
+  if (run !== playRun) return;
+
+  const fail = () => {
+    stopPlayer();
+    playerState("off", "Mati");
+    note("off", "Kamera ini sedang tidak menyiarkan gambar.");
+  };
+  const showPage = () => {
+    stopPlayer();
+    const frame = document.createElement("iframe");
+    frame.title = camera.name;
+    frame.allow = "autoplay; fullscreen";
+    frame.allowFullscreen = true;
+    frame.src = camera.url;
+    $("media").append(frame);
+    playerState("on", "Lewat situs sumber");
+    note("");
+  };
+  const direct = isDirect(camera);
+  if (info.state === "off" && !direct) return fail();
+  if (!info.stream || info.useWeb || (!useHls && !canPlayHls)) return showPage();
+
+  const fallback = () => {
+    if (run !== playRun) return;
+    if (direct) return fail();
+    info.useWeb = true;
+    showPage();
+  };
+  const video = document.createElement("video");
+  video.muted = video.autoplay = video.playsInline = true;
+  video.setAttribute("muted", "");
+  video.onplaying = () => {
+    clearTimeout(playTimer);
+    playerState("on", "Siaran langsung");
+    note("");
+    playTimer = setTimeout(() => { if (!video.videoWidth) fallback(); }, 4000);
+  };
+  video.onended = () => { info.at = 0; startPlayer(); };
+  playTimer = setTimeout(fallback, useHls ? 15000 : 25000);
+  $("media").append(video);
+  const open = retried => {
+    disconnectPlayer = connect(video, info.stream, useHls, () => {
+      if (run !== playRun) return;
+      if (retried) return fallback();
+      disconnectPlayer?.(); // gangguan sesaat: coba sekali lagi sebelum pindah ke situs sumber
+      disconnectPlayer = null;
+      setTimeout(() => { if (run === playRun) open(true); }, 1000);
+    });
+    video.play().catch(() => {}); // kegagalan ditangani onError dan batas waktu
+  };
+  open(false);
+}
+
+function openPlayer(index) {
+  current = index;
+  $("prevBtn").disabled = $("nextBtn").disabled = cameras.length < 2;
+  if (!$("player").open) $("player").showModal();
+  const live = lives.get(cameras[index].url);
+  startPlayer(live?.playing ? live : null);
+  stopLive();
+}
+const step = n => openPlayer((current + n + cameras.length) % cameras.length);
+$("prevBtn").onclick = () => step(-1);
+$("nextBtn").onclick = () => step(1);
+$("retryBtn").onclick = () => { Object.assign(infoOf(cameras[current]), { useWeb: false, at: 0 }); startPlayer(); };
+$("shrink").onclick = () => $("player").classList.remove("max");
+$("fullBtn").onclick = () => {
+  const video = $("media").querySelector("video");
+  if (video?.webkitEnterFullscreen && video.readyState > 0) {
+    try { video.webkitEnterFullscreen(); return; } catch {}
+  }
+  $("player").classList.add("max");
+};
+$("player").onclose = () => { $("player").classList.remove("max"); stopPlayer(); syncLive(); };
+$("editBtn").onclick = () => { $("player").close(); openCamera(current); };
+
+/* ---------- Tambah / atur ---------- */
+let editing = -1;
+let confirmDelete = false;
+
+function showError(id, message) {
+  $(id).textContent = message;
+  $(id).hidden = !message;
+}
+
+function openCamera(index) {
+  editing = index;
+  confirmDelete = false;
+  const camera = cameras[index];
+  $("cameraTitle").textContent = camera ? "Atur kamera" : "Tambah kamera";
+  $("nameInput").value = camera?.name ?? "";
+  $("urlInput").value = camera?.url ?? "";
+  $("manage").hidden = !camera;
+  $("moveUp").disabled = index <= 0;
+  $("moveDown").disabled = index >= cameras.length - 1;
+  $("deleteBtn").textContent = "Hapus";
+  showError("cameraError", "");
+  $("cameraDialog").showModal();
+}
+$("addBtn").onclick = () => openCamera(-1);
+
+$("cameraForm").onsubmit = async event => {
+  event.preventDefault();
+  const name = $("nameInput").value.trim();
+  const url = parseUrl($("urlInput").value);
+  if (!name) return showError("cameraError", "Nama kamera belum diisi.");
+  if (!url) return showError("cameraError", "Isi nomor kamera, atau alamat yang diawali http:// atau https://.");
+  if (cameras.some((c, i) => c.url === url && i !== editing)) return showError("cameraError", "Kamera dengan alamat ini sudah ada.");
+  const next = [...cameras];
+  if (editing < 0) next.push({ name, url });
+  else next[editing] = { name, url };
+  if (await commit(next, `${name} disimpan`)) $("cameraDialog").close();
+};
+
+$("deleteBtn").onclick = async () => {
+  if (!confirmDelete) {
+    confirmDelete = true;
+    $("deleteBtn").textContent = "Yakin hapus?";
+    return;
+  }
+  const { name } = cameras[editing];
+  if (await commit(cameras.filter((_, i) => i !== editing), `${name} dihapus`)) $("cameraDialog").close();
+};
+
+async function move(n) {
+  const next = [...cameras];
+  [next[editing], next[editing + n]] = [next[editing + n], next[editing]];
+  if (await commit(next, "Urutan disimpan")) $("cameraDialog").close();
+}
+$("moveUp").onclick = () => move(-1);
+$("moveDown").onclick = () => move(1);
+
+/* ---------- Cadangan ---------- */
+$("backupBtn").onclick = () => {
+  $("backupText").value = JSON.stringify(cameras, null, 2);
+  showError("backupError", "");
+  $("backupDialog").showModal();
+};
+$("copyBtn").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($("backupText").value);
+  } catch {
+    $("backupText").select();
+    if (!document.execCommand("copy")) return showError("backupError", "Gagal menyalin. Salin teksnya secara manual.");
+  }
+  $("copyBtn").textContent = "Tersalin";
+  setTimeout(() => $("copyBtn").textContent = "Salin", 1500);
+};
+$("restoreBtn").onclick = async () => {
+  let next;
+  try {
+    next = parseList($("backupText").value);
+    if (new Set(next.map(c => c.url)).size !== next.length) throw new Error("alamat ganda");
+  } catch {
+    return showError("backupError", "Teks cadangan tidak valid. Daftar kamera tidak diubah.");
+  }
+  if (await commit(next, `${next.length} kamera dipulihkan`)) $("backupDialog").close();
+};
+
+/* ---------- Update tampilan (hanya di aplikasi iOS) ---------- */
+const versionText = "Versi " + document.querySelector('meta[name="web-build"]').content;
+$("version").textContent = versionText;
+let lastUpdateCheck = 0;
+async function checkUpdate(force = false) {
+  if (!nativeStore || !force && Date.now() - lastUpdateCheck < 10 * 60000) return;
+  lastUpdateCheck = Date.now();
+  try {
+    const update = await nativeStore.postMessage({ op: "checkUpdate" });
+    $("update").hidden = !update;
+    $("version").textContent = versionText + (update ? "" : " (terbaru)");
+    if (update) $("updateText").textContent = `Versi ${update.build} tersedia: ${update.notes}`;
+  } catch {
+    lastUpdateCheck = 0; // dicoba lagi saat aplikasi dibuka berikutnya
+  }
+}
+$("updateBtn").onclick = async () => {
+  $("updateBtn").disabled = true;
+  $("updateBtn").textContent = "Memasang…";
+  try {
+    await nativeStore.postMessage({ op: "applyUpdate" }); // Swift memuat ulang halaman setelah ini
+  } catch (error) {
+    toast("Gagal memasang: " + (error?.message ?? error));
+    $("updateBtn").disabled = false;
+    $("updateBtn").textContent = "Pasang";
+  }
+};
+
+/* ---------- Umum ---------- */
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
+$("player").onclick = event => { if (event.target === $("player")) $("player").close(); };
+$("refreshBtn").onclick = () => { checkAll(); checkUpdate(true); };
+
+// Siaran biasanya terputus saat aplikasi di latar belakang.
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return stopLive();
+  checkUpdate();
+  if ($("player").open) startPlayer();
+  if (Date.now() - lastCheck > 5 * 60000) checkAll();
+  else syncLive();
+});
+
+let toastTimer;
+function toast(message) {
+  $("toast").textContent = message;
+  $("toast").classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $("toast").classList.remove("show"), 2000);
+}
+
+(async () => {
+  let message = "";
+  try {
+    const saved = await store.load();
+    cameras = saved ? parseList(saved) : DEFAULTS;
+  } catch {
+    cameras = DEFAULTS;
+    message = "Daftar tersimpan tidak terbaca, memakai daftar bawaan";
+  }
+  render();
+  nativeStore?.postMessage({ op: "ready" }).catch(() => {}); // memberi tahu Swift bahwa versi ini berjalan
+  checkAll();
+  checkUpdate();
+  if (message) toast(message);
+})();
+</script>
+</body>
+</html>
